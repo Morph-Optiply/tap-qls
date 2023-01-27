@@ -11,7 +11,7 @@ from tap_qls.client import QlsStream
 class ProductsStream(QlsStream):
     """Define custom stream."""
 
-    name = "Products"
+    name = "products"
     path = "/fulfillment/products"
     primary_keys = ["id"]
     replication_key = "modified"
@@ -73,7 +73,7 @@ class ProductsStream(QlsStream):
 class SellOrdersStream(QlsStream):
     """Define custom stream."""
 
-    name = "Orders"
+    name = "orders"
     path = "/fulfillment/orders"
     primary_keys = ["id"]
     replication_key = "modified"
@@ -129,7 +129,7 @@ class SellOrdersStream(QlsStream):
 class BuyOrdersStream(QlsStream):
     """Define custom stream."""
 
-    name = "Buy orders"
+    name = "buy_orders"
     path = "/fulfillment/purchase-orders"
     primary_keys = ["id"]
     replication_key = "modified"
@@ -158,7 +158,7 @@ class BuyOrdersStream(QlsStream):
 class BuyOrdersByIdStream(QlsStream):
     """Define custom stream."""
 
-    name = "Buy Orders By id"
+    name = "buy_orders_by_id"
     path = "/fulfillment/purchase-orders/{purchase_order_id}"
     primary_keys = ["id"]
     replication_key = None
@@ -271,17 +271,27 @@ class BuyOrdersByIdStream(QlsStream):
     def get_child_context(self, record: dict, context: Optional[dict]) -> dict:
         """Return a context dictionary for child streams."""
         ids = list(map(lambda receipt: receipt["id"], list(record["receipts"])))
-        return {
-            "purchase_order_id": record["id"],
-            "receipt_ids": ids,
-            "first_receipt_id": ids[0],
-        }
+
+        if len(ids):
+            return {
+                "purchase_order_id": record["id"],
+                "receipt_ids": ids,
+                "first_receipt_id": ids[0],
+            }
+        else:
+            return None
+
+    def _sync_children(self, child_context: dict) -> None:
+        for child_stream in self.child_streams:
+            if child_stream.selected or child_stream.has_selected_descendents:
+                if child_context is not None:
+                    child_stream.sync(context=child_context)
 
 
 class ReceiptLinesStream(QlsStream):
     """Define custom stream."""
 
-    name = "Receipt Lines"
+    name = "receipt_lines"
     receipt_ids = []
     id_pagination = "{first_receipt_id}" or None
     id_index = 0
@@ -333,25 +343,87 @@ class ReceiptLinesStream(QlsStream):
         self.receipt_ids = context["receipt_ids"]
         return
 
-
-class ProductMasterCartonsStream(QlsStream):
+class SuppliersStream(QlsStream):
     """Define custom stream."""
 
-    name = "Product master cartons"
-    path = "/fulfillment/products/{product_id}/master-cartons"
+    name = "suppliers"
+    path = "/suppliers"
+    primary_keys = ["id"]
+    replication_key = None
+    parent_stream_type = BuyOrdersStream
+    records_jsonpath = "$.data[*]"
+    schema = th.PropertiesList(
+        th.Property("id", th.StringType),
+        th.Property("company_id", th.StringType),
+        th.Property("name", th.StringType),
+    ).to_dict()
+
+
+class SupplierProductStream(QlsStream):
+    """Define custom stream."""
+
+    name = "supplier_products"
+    path = "/fulfillment/products/{product_id}/suppliers"
     primary_keys = ["id"]
     replication_key = None
     records_jsonpath = "$.data[*]"
     parent_stream_type = ProductsStream
     schema = th.PropertiesList(
         th.Property("id", th.StringType),
-        th.Property("product_id", th.StringType),
-        th.Property("amount", th.IntegerType),
+        th.Property("company_id", th.StringType),
+        th.Property("collection_id", th.StringType),
+        th.Property("dimensions", th.CustomType({"type": ["object", "string"]})),
+        th.Property("article_number", th.StringType),
         th.Property("ean", th.StringType),
-        th.Property("creator", th.StringType),
-        th.Property("creator_company_id", th.StringType),
-        th.Property("creator_user_id", th.StringType),
-        th.Property("created", th.StringType),
-        th.Property("modified", th.StringType),
-        th.Property("deleted", th.StringType),
+        th.Property("name", th.StringType),
+        th.Property("sku", th.StringType),
+        th.Property("image_url", th.StringType),
+        th.Property("country_code_of_origin", th.StringType),
+        th.Property("hs_code", th.StringType),
+        th.Property("need_barcode_picking", th.BooleanType),
+        th.Property("need_best_before_stock", th.BooleanType),
+        th.Property("need_serial_number", th.BooleanType),
+        th.Property("amount_available", th.IntegerType),
+        th.Property("amount_total", th.IntegerType),
+        th.Property("price_cost", th.StringType),
+        th.Property("price_store", th.StringType),
+        th.Property("weight", th.IntegerType),
+        th.Property("created", th.DateTimeType),
+        th.Property("modified", th.DateTimeType),
+        th.Property("foldable", th.BooleanType),
+        th.Property("suppliers", th.ArrayType(
+            th.ObjectType(
+                th.Property("id", th.StringType),
+                th.Property("company_id", th.StringType),
+                th.Property("name", th.StringType),
+                th.Property("_joinData", th.ObjectType(
+                    th.Property("id", th.IntegerType),
+                    th.Property("fulfillment_product_id", th.StringType),
+                    th.Property("supplier_id", th.StringType),
+                )),
+            )
+        )),
+        th.Property("vas", th.ArrayType(th.CustomType({"type": ["object", "string"]}))),
+        th.Property("product_master_cartons", th.ArrayType(
+            th.ObjectType(
+                th.Property("id", th.StringType),
+                th.Property("product_id", th.StringType),
+                th.Property("amount", th.IntegerType),
+                th.Property("ean", th.StringType),
+                th.Property("creator", th.StringType),
+                th.Property("creator_company_id", th.StringType),
+                th.Property("creator_user_id", th.StringType),
+                th.Property("created", th.StringType),
+                th.Property("modified", th.StringType),
+                th.Property("deleted", th.StringType),
+            )
+        )),
+        th.Property("product_measurements", th.ArrayType(th.CustomType({"type": ["object", "string"]}))),
+        th.Property("barcodes", th.ArrayType(th.StringType)),
+        th.Property("warehouse_stock_transfers", th.ArrayType(th.CustomType({"type": ["object", "string"]}))),
+        th.Property("bundle_products", th.ArrayType(th.CustomType({"type": ["object", "string"]}))),
+        th.Property("warehouse_stocks", th.ArrayType(th.CustomType({"type": ["object", "string"]}))),
+        th.Property("mappings", th.ArrayType(th.StringType)),
+        th.Property("image_url_handheld", th.StringType),
+        th.Property("barcodes_and_ean", th.ArrayType(th.StringType))
     ).to_dict()

@@ -8,10 +8,11 @@ from singer_sdk import typing as th
 from tap_qls.streams import (
     BuyOrdersByIdStream,
     BuyOrdersStream,
-    ProductMasterCartonsStream,
     ProductsStream,
     ReceiptLinesStream,
     SellOrdersStream,
+    SuppliersStream,
+    SupplierProductStream
 )
 
 STREAM_TYPES = [
@@ -19,8 +20,9 @@ STREAM_TYPES = [
     SellOrdersStream,
     BuyOrdersStream,
     BuyOrdersByIdStream,
-    ProductMasterCartonsStream,
     ReceiptLinesStream,
+    SuppliersStream,
+    SupplierProductStream
 ]
 
 

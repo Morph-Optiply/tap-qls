@@ -52,7 +52,7 @@ class TapQls(Tap):
         ),
         th.Property(
             "company_id",
-            th.DateTimeType,
+            th.StringType,
             required=True,
             description="Company id",
         ),

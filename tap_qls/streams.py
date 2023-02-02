@@ -350,7 +350,6 @@ class SuppliersStream(QlsStream):
     path = "/suppliers"
     primary_keys = ["id"]
     replication_key = None
-    parent_stream_type = BuyOrdersStream
     records_jsonpath = "$.data[*]"
     schema = th.PropertiesList(
         th.Property("id", th.StringType),

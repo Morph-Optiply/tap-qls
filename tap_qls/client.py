@@ -1,13 +1,15 @@
 """REST client handling, including QlsStream base class."""
 
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Iterable
 
 import requests
 import copy
 from pendulum import parse
 from singer_sdk.authenticators import BasicAuthenticator
 from singer_sdk.streams import RESTStream
+from singer_sdk.helpers.jsonpath import extract_jsonpath
+from singer_sdk.exceptions import FatalAPIError, RetriableAPIError
 
 SCHEMAS_DIR = Path(__file__).parent / Path("./schemas")
 
@@ -61,14 +63,15 @@ class QlsStream(RESTStream):
         self, response: requests.Response, previous_token: Optional[Any]
     ) -> Optional[Any]:
         """Return a token for identifying next page or None if no more pages."""
-        res_json = response.json()
-        if len(res_json["pagination"]) == 0:
-            next_page_token = None
-        elif res_json["pagination"]["nextPage"]:
-            next_page_token = res_json["pagination"]["page"] + 1
-        else:
-            next_page_token = None
-        return next_page_token
+        if response.status_code != 404:
+            res_json = response.json()
+            if len(res_json["pagination"]) == 0:
+                next_page_token = None
+            elif res_json["pagination"]["nextPage"]:
+                next_page_token = res_json["pagination"]["page"] + 1
+            else:
+                next_page_token = None
+            return next_page_token
 
     def get_starting_time(self, context):
         start_date = self.config.get("start_date")
@@ -88,3 +91,18 @@ class QlsStream(RESTStream):
             start_date = self.get_starting_time(context)
             params["filter[modified >]"] = start_date
         return params
+    
+    def validate_response(self, response: requests.Response) -> None:
+        if (
+            response.status_code in self.extra_retry_statuses
+            or 500 <= response.status_code < 600
+        ):
+            msg = self.response_error_message(response)
+            raise RetriableAPIError(msg, response)
+        elif 400 <= response.status_code < 500 and response.status_code not in [404]:
+            msg = self.response_error_message(response)
+            raise FatalAPIError(msg)
+
+    def parse_response(self, response: requests.Response) -> Iterable[dict]:
+        if response.status_code != 404:
+            yield from extract_jsonpath(self.records_jsonpath, input=response.json())

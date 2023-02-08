@@ -63,7 +63,7 @@ class QlsStream(RESTStream):
         self, response: requests.Response, previous_token: Optional[Any]
     ) -> Optional[Any]:
         """Return a token for identifying next page or None if no more pages."""
-        if response is not None:
+        if response.status_code != 404:
             res_json = response.json()
             if len(res_json["pagination"]) == 0:
                 next_page_token = None

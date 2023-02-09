@@ -484,7 +484,7 @@ class ReceiptLinesStream(QlsStream):
     id_pagination = "{first_receipt_id}" or None
     id_index = 0
     parent_stream_type = BuyOrdersByIdStream
-    path = "/fulfillment/purchase-orders/{purchase_order_id}/receipts/" + id_pagination
+    path = "/fulfillment/purchase-orders/{purchase_order_id}/receipts/"
     primary_keys = ["id"]
     records_jsonpath = "$.data[*]"
     schema = th.PropertiesList(
@@ -520,8 +520,9 @@ class ReceiptLinesStream(QlsStream):
         previous_token = previous_token or 0
         if ids_len > 0 and previous_token < ids_len - 1:
             next_page_token = previous_token + 1
-            self.id_pagination = receipt_ids[next_page_token]
-            return
+            id_pagination = receipt_ids[next_page_token]
+            self.path = "/fulfillment/purchase-orders/{purchase_order_id}/receipts/" + id_pagination
+            return next_page_token
         else:
             return None
 

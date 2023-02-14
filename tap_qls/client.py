@@ -63,7 +63,7 @@ class QlsStream(RESTStream):
         self, response: requests.Response, previous_token: Optional[Any]
     ) -> Optional[Any]:
         """Return a token for identifying next page or None if no more pages."""
-        if response.status_code != 404:
+        if response.status_code not in [404, 204]:
             res_json = response.json()
             if len(res_json["pagination"]) == 0:
                 next_page_token = None
@@ -99,10 +99,10 @@ class QlsStream(RESTStream):
         ):
             msg = self.response_error_message(response)
             raise RetriableAPIError(msg, response)
-        elif 400 <= response.status_code < 500 and response.status_code not in [404]:
+        elif 400 <= response.status_code < 500 and response.status_code not in [404, 204]:
             msg = self.response_error_message(response)
             raise FatalAPIError(msg)
 
     def parse_response(self, response: requests.Response) -> Iterable[dict]:
-        if response.status_code != 404:
+        if response.status_code not in [404, 204]:
             yield from extract_jsonpath(self.records_jsonpath, input=response.json())

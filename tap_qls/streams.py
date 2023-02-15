@@ -551,7 +551,7 @@ class SupplierProductStream(QlsStream):
     """Define custom stream."""
 
     name = "supplier_products"
-    path = "/fulfillment/products/{product_id}/suppliers"
+    path = "/fulfillment/products/{product_id}"
     primary_keys = ["id"]
     replication_key = None
     records_jsonpath = "$.data[*]"

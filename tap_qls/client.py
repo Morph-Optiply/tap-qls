@@ -5,6 +5,7 @@ from typing import Any, Dict, Optional, Iterable
 
 import requests
 import copy
+import time
 from pendulum import parse
 from singer_sdk.authenticators import BasicAuthenticator
 from singer_sdk.streams import RESTStream
@@ -68,7 +69,7 @@ class QlsStream(RESTStream):
             if len(res_json["pagination"]) == 0:
                 next_page_token = None
             elif res_json["pagination"]["nextPage"]:
-                next_page_token = res_json["pagination"]["page"] + 1
+               next_page_token = int(res_json["pagination"]["page"]) + 1
             else:
                 next_page_token = None
             return next_page_token
@@ -98,6 +99,8 @@ class QlsStream(RESTStream):
             or 500 <= response.status_code < 600
         ):
             msg = self.response_error_message(response)
+            if response.status_code==429 and response.headers.get("retry-after"):
+                time.sleep(int(response.headers["retry-after"]))
             raise RetriableAPIError(msg, response)
         elif 400 <= response.status_code < 500 and response.status_code not in [404, 204]:
             msg = self.response_error_message(response)

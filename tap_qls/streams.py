@@ -1,7 +1,7 @@
 """Stream type classes for tap-qls."""
 
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Dict, cast
 
 import requests
 from singer_sdk import typing as th
@@ -489,17 +489,13 @@ class BuyOrdersByIdStream(QlsStream):
                 if child_context is not None:
                     child_stream.sync(context=child_context)
 
-
 class ReceiptLinesStream(QlsStream):
     """Define custom stream."""
 
     name = "receipt_lines"
-    receipt_ids = []
-    id_pagination = "{first_receipt_id}" or None
-    id_index = 0
     parent_stream_type = BuyOrdersByIdStream
-    path = "/fulfillment/purchase-orders/{purchase_order_id}/receipts/"
     primary_keys = ["id"]
+    path = "/fulfillment/purchase-orders/{purchase_order_id}/receipts/"
     records_jsonpath = "$.data[*]"
     schema = th.PropertiesList(
         th.Property("id", th.StringType),
@@ -529,22 +525,52 @@ class ReceiptLinesStream(QlsStream):
         self, response: requests.Response, previous_token: Optional[Any]
     ) -> Optional[Any]:
         """Return a token for identifying next page or None if no more pages."""
-        receipt_ids = self.receipt_ids
+        receipt_ids = self.ids
         ids_len = len(receipt_ids)
         previous_token = previous_token or 0
         if ids_len > 0 and previous_token < ids_len - 1:
             next_page_token = previous_token + 1
-            id_pagination = receipt_ids[next_page_token]
-            self.path = "/fulfillment/purchase-orders/{purchase_order_id}/receipts/" + id_pagination
             return next_page_token
         else:
             return None
 
-    def prepare_request_payload(
+    def get_url_params(
         self, context: Optional[dict], next_page_token: Optional[Any]
-    ) -> Optional[dict]:
-        self.receipt_ids = context["receipt_ids"]
-        return
+    ) -> Dict[str, Any]:
+        """Return a dictionary of values to be used in URL parameterization."""
+        params=""
+        if context:
+            self.ids = context["receipt_ids"]
+            index = next_page_token or 0
+            params =  self.ids[index]
+        return params
+    
+    def prepare_request(
+        self, context: Optional[dict], next_page_token: Optional[Any]
+    ) -> requests.PreparedRequest:
+        
+        http_method = self.rest_method
+        params: str = self.get_url_params(context, next_page_token)
+        url: str = self.get_url(context) + params
+        request_data = self.prepare_request_payload(context, next_page_token)
+        headers = self.http_headers
+
+        authenticator = self.authenticator
+        if authenticator:
+            headers.update(authenticator.auth_headers or {})
+
+        request = cast(
+            requests.PreparedRequest,
+            self.requests_session.prepare_request(
+                requests.Request(
+                    method=http_method,
+                    url=url,
+                    headers=headers,
+                    json=request_data,
+                ),
+            ),
+        )
+        return request
 
 class SuppliersStream(QlsStream):
     """Define custom stream."""

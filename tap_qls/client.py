@@ -90,7 +90,8 @@ class QlsStream(RESTStream):
             params["page"] = next_page_token
         if self.replication_key:
             start_date = self.get_starting_time(context)
-            params["filter[modified >]"] = start_date.strftime('%Y-%m-%dT%H:%M:%S.%f')
+            start_date = start_date.strftime('%Y-%m-%dT%H:%M:%S.%f') if start_date else start_date
+            params["filter[modified >]"] = start_date
         return params
     
     def validate_response(self, response: requests.Response) -> None:

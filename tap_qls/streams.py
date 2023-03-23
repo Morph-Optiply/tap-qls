@@ -304,7 +304,7 @@ class sellOrdersByIdStream(QlsStream):
             th.Property("fulfillment_allow_email_delivery_timeframe", th.BooleanType),
             th.Property("return_enabled", th.BooleanType),
             th.Property("return_free", th.BooleanType),
-            th.Property("return_free_countries", th.ArrayType(th.StringType)),
+            th.Property("return_free_countries", th.CustomType({"type": ["array", "string"]})),
             th.Property("return_shop_integration_id", th.StringType),
             th.Property("return_received_email", th.BooleanType),
             th.Property("return_reasons", th.CustomType({"type": ["object", "string"]})),

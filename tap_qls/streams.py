@@ -692,3 +692,21 @@ class SupplierProductStream(QlsStream):
         th.Property("image_url_handheld", th.StringType),
         th.Property("barcodes_and_ean", th.ArrayType(th.StringType))
     ).to_dict()
+
+class BackordersStream(QlsStream):
+    """Define custom stream."""
+
+    name = "backorders"
+    path = "/fulfillment/products/backorders"
+    primary_keys = None
+    replication_key = None
+    records_jsonpath = "$.data[*]"
+    schema = th.PropertiesList(
+        th.Property("amount", th.IntegerType),
+        th.Property("product", th.ObjectType(
+            th.Property("id", th.StringType),
+            th.Property("name", th.StringType),
+            th.Property("ean", th.StringType),
+            th.Property("sku", th.StringType),
+        )),
+    ).to_dict()

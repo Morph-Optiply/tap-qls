@@ -13,7 +13,8 @@ from tap_qls.streams import (
     SellOrdersStream,
     SuppliersStream,
     SupplierProductStream,
-    sellOrdersByIdStream
+    sellOrdersByIdStream,
+    BackordersStream
 )
 
 STREAM_TYPES = [
@@ -24,7 +25,8 @@ STREAM_TYPES = [
     ReceiptLinesStream,
     SuppliersStream,
     SupplierProductStream,
-    sellOrdersByIdStream
+    sellOrdersByIdStream,
+    BackordersStream
 ]
 
 

@@ -445,7 +445,7 @@ class BuyOrdersByIdStream(QlsStream):
                                 th.Property("id", th.IntegerType),
                                 th.Property("modified", th.DateTimeType),
                             ))),
-                            th.Property("bundle_products", th.ArrayType(th.StringType)),
+                            th.Property("bundle_products", th.ArrayType(th.CustomType({"type": ["object", "string"]}))),
                             th.Property("image_url_handheld", th.StringType),
                             th.Property(
                                 "barcodes_and_ean",

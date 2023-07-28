@@ -17,7 +17,8 @@ SCHEMAS_DIR = Path(__file__).parent / Path("./schemas")
 
 class QlsStream(RESTStream):
     """Qls stream class."""
-
+    extra_retry_statuses = [429,101]
+    
     def url_base(self) -> str:
         company_id = self.config["company_id"]
         url = f"https://api.pakketdienstqls.nl/companies/{company_id}"

@@ -11,6 +11,7 @@ from singer_sdk.authenticators import BasicAuthenticator
 from singer_sdk.streams import RESTStream
 from singer_sdk.helpers.jsonpath import extract_jsonpath
 from singer_sdk.exceptions import FatalAPIError, RetriableAPIError
+import datetime
 
 SCHEMAS_DIR = Path(__file__).parent / Path("./schemas")
 
@@ -23,6 +24,8 @@ class QlsStream(RESTStream):
         company_id = self.config["company_id"]
         url = f"https://api.pakketdienstqls.nl/companies/{company_id}"
         return url
+
+    today= None
 
     @property
     def authenticator(self) -> BasicAuthenticator:
@@ -93,6 +96,12 @@ class QlsStream(RESTStream):
             start_date = self.get_starting_time(context)
             start_date = start_date.strftime('%Y-%m-%dT%H:%M:%S.%f') if start_date else start_date
             params["filter[modified >]"] = start_date
+            if not self.today:
+                tz = datetime.timezone(datetime.timedelta(hours=2), "GMT+2")
+                today = datetime.datetime.now(tz)
+                today = today.strftime('%Y-%m-%dT%H:%M:%S.%f')
+                self.today = today
+            params["filter[modified <]"] = self.today
         return params
     
     def validate_response(self, response: requests.Response) -> None:

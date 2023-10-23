@@ -76,7 +76,7 @@ class QlsStream(RESTStream):
                next_page_token = int(res_json["pagination"]["page"]) + 1
             else:
                 next_page_token = None
-            return next_page_token
+            return next_page_token  
 
     def get_starting_time(self, context):
         start_date = self.config.get("start_date")
@@ -102,6 +102,7 @@ class QlsStream(RESTStream):
                 today = today.strftime('%Y-%m-%dT%H:%M:%S.%f')
                 self.today = today
             params["filter[modified <]"] = self.today
+        self.logger.info(f"Stream {self.name} Endpoint {self.path} Params {params}")
         return params
     
     def validate_response(self, response: requests.Response) -> None:

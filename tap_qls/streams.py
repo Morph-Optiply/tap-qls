@@ -6,11 +6,10 @@ from typing import Any, Optional, Dict, cast
 import requests
 from singer_sdk import typing as th
 
-from tap_qls.client import QlsStream
+from tap_qls.client import QlsStream, QlsV2Stream
+
 
 class ProductsStream(QlsStream):
-    """Define custom stream."""
-
     name = "products"
     path = "/fulfillment/products"
     primary_keys = ["id"]
@@ -78,8 +77,6 @@ class ProductsStream(QlsStream):
 
 
 class SellOrdersStream(QlsStream):
-    """Define custom stream."""
-
     name = "orders"
     path = "/fulfillment/orders"
     primary_keys = ["id"]
@@ -138,9 +135,8 @@ class SellOrdersStream(QlsStream):
             "sell_order_id": record["id"],
         }
 
-class sellOrdersByIdStream(QlsStream):
-    """Define custom stream."""
 
+class SellOrdersByIdStream(QlsStream):
     name = "sell_orders_by_id"
     path = "/fulfillment/orders/{sell_order_id}"
     primary_keys = ["id"]
@@ -190,7 +186,7 @@ class sellOrdersByIdStream(QlsStream):
             th.Property("country", th.StringType),
             th.Property("email", th.DateTimeType),
             th.Property("phone", th.DateTimeType),
-            th.Property("vat", th.DateTimeType), 
+            th.Property("vat", th.DateTimeType),
             th.Property("eori", th.StringType),
             th.Property("oss", th.StringType),
             th.Property("editable", th.BooleanType),
@@ -322,8 +318,6 @@ class sellOrdersByIdStream(QlsStream):
 
 
 class BuyOrdersStream(QlsStream):
-    """Define custom stream."""
-
     name = "buy_orders"
     path = "/fulfillment/purchase-orders"
     primary_keys = ["id"]
@@ -351,8 +345,6 @@ class BuyOrdersStream(QlsStream):
 
 
 class BuyOrdersByIdStream(QlsStream):
-    """Define custom stream."""
-
     name = "buy_orders_by_id"
     path = "/fulfillment/purchase-orders/{purchase_order_id}"
     primary_keys = ["id"]
@@ -489,9 +481,8 @@ class BuyOrdersByIdStream(QlsStream):
                 if child_context is not None:
                     child_stream.sync(context=child_context)
 
-class ReceiptLinesStream(QlsStream):
-    """Define custom stream."""
 
+class ReceiptLinesStream(QlsStream):
     name = "receipt_lines"
     parent_stream_type = BuyOrdersByIdStream
     primary_keys = ["id"]
@@ -544,11 +535,11 @@ class ReceiptLinesStream(QlsStream):
             index = next_page_token or 0
             params =  self.ids[index]
         return params
-    
+
     def prepare_request(
         self, context: Optional[dict], next_page_token: Optional[Any]
     ) -> requests.PreparedRequest:
-        
+
         http_method = self.rest_method
         params: str = self.get_url_params(context, next_page_token)
         url: str = self.get_url(context) + params
@@ -573,8 +564,6 @@ class ReceiptLinesStream(QlsStream):
         return request
 
 class SuppliersStream(QlsStream):
-    """Define custom stream."""
-
     name = "suppliers"
     path = "/suppliers"
     primary_keys = ["id"]
@@ -588,8 +577,6 @@ class SuppliersStream(QlsStream):
 
 
 class SupplierProductStream(QlsStream):
-    """Define custom stream."""
-
     name = "supplier_products"
     path = "/fulfillment/products/{product_id}"
     primary_keys = ["id"]
@@ -694,8 +681,6 @@ class SupplierProductStream(QlsStream):
     ).to_dict()
 
 class BackordersStream(QlsStream):
-    """Define custom stream."""
-
     name = "backorders"
     path = "/fulfillment/products/backorders"
     primary_keys = None
@@ -709,4 +694,121 @@ class BackordersStream(QlsStream):
             th.Property("ean", th.StringType),
             th.Property("sku", th.StringType),
         )),
+    ).to_dict()
+
+
+class BuyOrdersV2Stream(QlsV2Stream):
+    name = "buy_orders_v2"
+    path = "/purchase-orders/"
+    primary_keys = ["id"]
+    records_jsonpath = "$.data[*]"
+    # TODO: Must check in the future if replication_key is added as filter
+    # on their API
+
+    schema = th.PropertiesList(
+        th.Property("id", th.StringType),
+        th.Property("company_id", th.StringType),
+        th.Property("customer_title", th.StringType),
+        th.Property("status", th.StringType),
+        th.Property("pre_order", th.BooleanType),
+        th.Property("cancelled", th.DateTimeType),
+        th.Property("modified", th.DateTimeType),
+        th.Property("archived", th.DateTimeType),
+        th.Property("created", th.DateTimeType),
+    ).to_dict()
+
+    def get_child_context(self, record: dict, context: Optional[dict]) -> dict:
+        """Return a context dictionary for child streams."""
+        return {
+            "purchase_order_id_v2": record["id"],
+        }
+
+
+class BuyOrdersByIdV2Stream(QlsV2Stream):
+    name = "buy_orders_by_id_v2"
+    path = "/purchase-orders/{purchase_order_id_v2}"
+    primary_keys = ["id"]
+    parent_stream_type = BuyOrdersV2Stream
+    records_jsonpath = "$.data[*]"
+
+    schema = th.PropertiesList(
+       th.Property("id", th.StringType),
+        th.Property("company_id", th.StringType),
+        th.Property("customer_title", th.StringType),
+        th.Property("status", th.StringType),
+        th.Property("pre_order", th.BooleanType),
+        th.Property("cancelled", th.DateTimeType),
+        th.Property("archived", th.DateTimeType),
+        th.Property("modified", th.DateTimeType),
+        th.Property("created", th.DateTimeType),
+        th.Property(
+            "purchase_order_labels",
+            th.ArrayType(
+                th.ObjectType(
+                    th.Property("purchase_order_id", th.StringType),
+                    th.Property("number", th.IntegerType),
+                    th.Property("created", th.DateTimeType),
+                    th.Property("received", th.DateTimeType),
+                    th.Property("created", th.DateTimeType),
+                    th.Property(
+                        "purchase_order_label_products",
+                        th.ArrayType(th.CustomType({"type": ["object", "string"]})),
+                    ),
+                )
+            ),
+        ),
+        th.Property(
+            "purchase_order_deliveries",
+            th.ArrayType(
+                th.ObjectType(
+                    th.Property("purchase_order_id", th.StringType),
+                    th.Property("barcode", th.StringType),
+                    th.Property("estimated_arrival", th.DateTimeType),
+                    th.Property("received", th.DateTimeType),
+                    th.Property("created", th.DateTimeType),
+                )
+            ),
+        ),
+        th.Property(
+            "purchase_order_suppliers",
+            th.ArrayType(
+                th.ObjectType(
+                    th.Property("id", th.StringType),
+                    th.Property("purchase_order_id", th.StringType),
+                    th.Property("supplier_id", th.StringType),
+                    th.Property(
+                        "supplier",
+                        th.ObjectType(
+                            th.Property("name", th.StringType),
+                        ),
+                    ),
+                )
+            ),
+        ),
+        th.Property(
+            "purchase_order_products",
+            th.ArrayType(
+                th.ObjectType(
+                    th.Property("purchase_order_id", th.StringType),
+                    th.Property("fulfillment_product_id", th.StringType),
+                    th.Property("amount", th.IntegerType),
+                    th.Property("status", th.StringType),
+                    th.Property("created", th.DateTimeType),
+                    th.Property(
+                        "fulfillment_product",
+                        th.ObjectType(
+                            th.Property("id", th.StringType),
+                            th.Property("ean", th.StringType),
+                            th.Property("sku", th.StringType),
+                            th.Property("name", th.StringType),
+                            th.Property("image_url_handheld", th.StringType),
+                            th.Property(
+                                "barcodes_and_ean",
+                                th.ArrayType(th.StringType),
+                            ),
+                        ),
+                    ),
+                )
+            ),
+        ),
     ).to_dict()

@@ -19,10 +19,13 @@ SCHEMAS_DIR = Path(__file__).parent / Path("./schemas")
 class QlsStream(RESTStream):
     """Qls stream class."""
     extra_retry_statuses = [429,101]
-    
+    v2 = False
+
     def url_base(self) -> str:
         company_id = self.config["company_id"]
         url = f"https://api.pakketdienstqls.nl/companies/{company_id}"
+        if self.v2:
+            url = f"https://api.pakketdienstqls.nl/v2/companies/{company_id}"
         return url
 
     today= None
@@ -76,7 +79,7 @@ class QlsStream(RESTStream):
                next_page_token = int(res_json["pagination"]["page"]) + 1
             else:
                 next_page_token = None
-            return next_page_token  
+            return next_page_token
 
     def get_starting_time(self, context):
         start_date = self.config.get("start_date")
@@ -104,7 +107,7 @@ class QlsStream(RESTStream):
             params["filter[modified <]"] = self.today
         self.logger.info(f"Stream {self.name} Endpoint {self.path} Params {params}")
         return params
-    
+
     def validate_response(self, response: requests.Response) -> None:
         if (
             response.status_code in self.extra_retry_statuses
@@ -121,3 +124,25 @@ class QlsStream(RESTStream):
     def parse_response(self, response: requests.Response) -> Iterable[dict]:
         if response.status_code not in [404, 204]:
             yield from extract_jsonpath(self.records_jsonpath, input=response.json())
+
+
+class QlsV2Stream(QlsStream):
+    v2 = True
+
+    def get_next_page_token(
+        self, response: requests.Response, previous_token: Optional[Any]
+    ) -> Optional[Any]:
+        if response.status_code not in [404, 204]:
+            res_json = response.json()
+            next_page_token = None
+            if res_json.get("pagination"):
+                next_page_token = res_json["pagination"]["page"] + 1
+            return next_page_token
+
+    def validate_response(self, response):
+        errors_list = ", ".join(response.json().get("errors"))
+        if response.status_code == 400 and "Page number " in errors_list:
+            self.logger.info("Page number out of range... Ignoring error")
+            return None
+
+        return super().validate_response(response)

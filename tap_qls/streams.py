@@ -706,7 +706,7 @@ class BuyOrdersV2Stream(QlsV2Stream):
     # on their API
 
     schema = th.PropertiesList(
-        th.Property("id", th.StringType),
+        th.Property("id", th.CustomType({"type": ["string", "number"]})),
         th.Property("company_id", th.StringType),
         th.Property("customer_title", th.StringType),
         th.Property("status", th.StringType),
@@ -732,7 +732,7 @@ class BuyOrdersByIdV2Stream(QlsV2Stream):
     records_jsonpath = "$.data[*]"
 
     schema = th.PropertiesList(
-       th.Property("id", th.StringType),
+        th.Property("id", th.CustomType({"type": ["string", "number"]})),
         th.Property("company_id", th.StringType),
         th.Property("customer_title", th.StringType),
         th.Property("status", th.StringType),
@@ -745,7 +745,7 @@ class BuyOrdersByIdV2Stream(QlsV2Stream):
             "purchase_order_labels",
             th.ArrayType(
                 th.ObjectType(
-                    th.Property("purchase_order_id", th.StringType),
+                    th.Property("purchase_order_id", th.CustomType({"type": ["string", "number"]})),
                     th.Property("number", th.IntegerType),
                     th.Property("created", th.DateTimeType),
                     th.Property("received", th.DateTimeType),
@@ -761,7 +761,7 @@ class BuyOrdersByIdV2Stream(QlsV2Stream):
             "purchase_order_deliveries",
             th.ArrayType(
                 th.ObjectType(
-                    th.Property("purchase_order_id", th.StringType),
+                    th.Property("purchase_order_id", th.CustomType({"type": ["string", "number"]})),
                     th.Property("barcode", th.StringType),
                     th.Property("estimated_arrival", th.DateTimeType),
                     th.Property("received", th.DateTimeType),
@@ -773,9 +773,9 @@ class BuyOrdersByIdV2Stream(QlsV2Stream):
             "purchase_order_suppliers",
             th.ArrayType(
                 th.ObjectType(
-                    th.Property("id", th.StringType),
-                    th.Property("purchase_order_id", th.StringType),
-                    th.Property("supplier_id", th.StringType),
+                    th.Property("id", th.CustomType({"type": ["string", "number"]})),
+                    th.Property("purchase_order_id", th.CustomType({"type": ["string", "number"]})),
+                    th.Property("supplier_id", th.CustomType({"type": ["string", "number"]})),
                     th.Property(
                         "supplier",
                         th.ObjectType(
@@ -789,7 +789,7 @@ class BuyOrdersByIdV2Stream(QlsV2Stream):
             "purchase_order_products",
             th.ArrayType(
                 th.ObjectType(
-                    th.Property("purchase_order_id", th.StringType),
+                    th.Property("purchase_order_id", th.CustomType({"type": ["string", "number"]})),
                     th.Property("fulfillment_product_id", th.StringType),
                     th.Property("amount", th.IntegerType),
                     th.Property("status", th.StringType),

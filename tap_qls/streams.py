@@ -812,3 +812,27 @@ class BuyOrdersByIdV2Stream(QlsV2Stream):
             ),
         ),
     ).to_dict()
+
+
+class ProductsStockStream(QlsStream):
+    name = "products_stock"
+    path = "/fulfillment/products/stock"
+    primary_keys = ["ean"]
+    replication_key = None
+    records_jsonpath = "$.data[*]"
+
+    schema = th.PropertiesList(
+        th.Property("name", th.StringType),
+        th.Property("ean", th.StringType),
+        th.Property("sku", th.StringType),
+        th.Property("amount_total", th.IntegerType),
+        th.Property("amount_reserved", th.IntegerType),
+        th.Property("amount_available", th.IntegerType),
+        th.Property("amount_salable", th.IntegerType),
+        th.Property("amount_backorder", th.IntegerType),
+        th.Property("amount_forecast", th.IntegerType),
+        th.Property("amount_internally_moving", th.IntegerType),
+        th.Property("amount_prognose", th.IntegerType),
+        th.Property("amount_incoming", th.IntegerType),
+        th.Property("amount_preorderable", th.IntegerType),
+    ).to_dict()

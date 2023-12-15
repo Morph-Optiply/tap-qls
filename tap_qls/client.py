@@ -75,7 +75,7 @@ class QlsStream(RESTStream):
             res_json = response.json()
             if len(res_json["pagination"]) == 0:
                 next_page_token = None
-            elif res_json["pagination"]["nextPage"]:
+            elif res_json["pagination"].get("nextPage"):
                next_page_token = int(res_json["pagination"]["page"]) + 1
             else:
                 next_page_token = None

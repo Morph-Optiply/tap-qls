@@ -115,7 +115,7 @@ class QlsStream(RESTStream):
         ):
             msg = self.response_error_message(response)
             if response.status_code==429 and response.headers.get("retry-after"):
-                time.sleep(int(response.headers["retry-after"]))
+                time.sleep(abs(int(response.headers["retry-after"])))
             raise RetriableAPIError(msg, response)
         elif 400 <= response.status_code < 500 and response.status_code not in [404, 204]:
             msg = self.response_error_message(response)

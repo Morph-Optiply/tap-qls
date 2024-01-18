@@ -132,12 +132,20 @@ class QlsV2Stream(QlsStream):
     def get_next_page_token(
         self, response: requests.Response, previous_token: Optional[Any]
     ) -> Optional[Any]:
-        if response.status_code not in [404, 204]:
-            res_json = response.json()
-            next_page_token = None
-            if res_json.get("pagination"):
+        if response.status_code in [404, 204]:
+            return None
+
+        res_json = response.json()
+        next_page_token = None
+        if res_json.get('nextPage', False) == False:
+            return None
+
+        if res_json.get("pagination"):
+            if isinstance(res_json["pagination"].get("page"), str):
+                next_page_token = int(res_json["pagination"]["page"]) + 1
+            else:
                 next_page_token = res_json["pagination"]["page"] + 1
-            return next_page_token
+        return next_page_token
 
     def validate_response(self, response):
         errors_list = ", ".join(response.json().get("errors"))

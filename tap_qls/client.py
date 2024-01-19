@@ -20,6 +20,8 @@ class QlsStream(RESTStream):
     """Qls stream class."""
     extra_retry_statuses = [429,101]
     v2 = False
+    modified_greater_than = "filter[modified <]"
+    modified_less_than = "filter[modified >]"
 
     def url_base(self) -> str:
         company_id = self.config["company_id"]
@@ -98,13 +100,13 @@ class QlsStream(RESTStream):
         if self.replication_key:
             start_date = self.get_starting_time(context)
             start_date = start_date.strftime('%Y-%m-%dT%H:%M:%S.%f') if start_date else start_date
-            params["filter[modified >]"] = start_date
+            params[self.modified_less_than] = start_date
             if not self.today:
                 tz = datetime.timezone(datetime.timedelta(hours=2), "GMT+2")
                 today = datetime.datetime.now(tz)
                 today = today.strftime('%Y-%m-%dT%H:%M:%S.%f')
                 self.today = today
-            params["filter[modified <]"] = self.today
+                params[self.modified_greater_than] = self.today
         self.logger.info(f"Stream {self.name} Endpoint {self.path} Params {params}")
         return params
 
@@ -128,6 +130,9 @@ class QlsStream(RESTStream):
 
 class QlsV2Stream(QlsStream):
     v2 = True
+
+    modified_greater_than = "filter[less_than_modified]"
+    modified_less_than = "filter[greater_than_modified]"
 
     def get_next_page_token(
         self, response: requests.Response, previous_token: Optional[Any]

@@ -813,14 +813,12 @@ class BuyOrdersByIdV2Stream(QlsV2Stream):
         ),
     ).to_dict()
 
-
 class ProductsStockStream(QlsStream):
     name = "products_stock"
     path = "/fulfillment/products/stock"
     primary_keys = ["ean"]
     replication_key = None
     records_jsonpath = "$.data[*]"
-
     schema = th.PropertiesList(
         th.Property("name", th.StringType),
         th.Property("ean", th.StringType),

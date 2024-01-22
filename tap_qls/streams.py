@@ -820,13 +820,17 @@ class ProductsStockStream(QlsStream):
     replication_key = None
     records_jsonpath = "$.data[*]"
     schema = th.PropertiesList(
+        th.Property("id", th.StringType),
         th.Property("name", th.StringType),
         th.Property("ean", th.StringType),
         th.Property("sku", th.StringType),
+        th.Property("modified", th.DateTimeType),
+        th.Property("created", th.DateTimeType),
         th.Property("amount_total", th.IntegerType),
         th.Property("amount_reserved", th.IntegerType),
         th.Property("amount_available", th.IntegerType),
         th.Property("amount_salable", th.IntegerType),
+        th.Property("amount_sold", th.IntegerType),
         th.Property("amount_backorder", th.IntegerType),
         th.Property("amount_forecast", th.IntegerType),
         th.Property("amount_internally_moving", th.IntegerType),

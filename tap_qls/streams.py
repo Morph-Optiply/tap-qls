@@ -702,8 +702,7 @@ class BuyOrdersV2Stream(QlsV2Stream):
     path = "/purchase-orders/"
     primary_keys = ["id"]
     records_jsonpath = "$.data[*]"
-    # TODO: Must check in the future if replication_key is added as filter
-    # on their API
+    replication_key = "modified"
 
     schema = th.PropertiesList(
         th.Property("id", th.CustomType({"type": ["string", "number"]})),

@@ -142,7 +142,10 @@ class QlsV2Stream(QlsStream):
 
         res_json = response.json()
         next_page_token = None
-        if res_json.get('nextPage', False) == False:
+        if res_json.get("pagination") == []:
+            return None
+
+        if not res_json["pagination"].get('nextPage', False):
             return None
 
         if res_json.get("pagination"):

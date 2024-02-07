@@ -156,6 +156,14 @@ class QlsV2Stream(QlsStream):
         return next_page_token
 
     def validate_response(self, response):
+        try:
+            response.json()
+        except:
+            self.logger.info(f"Invalid JSON response: {response.text}")
+            self.logger.info(f"Failed on: {response.url}")
+            self.logger.info(f"With params: {response.request.body}")
+            raise RetriableAPIError()
+
         errors_list = ", ".join(response.json().get("errors"))
         if response.status_code == 400 and "Page number " in errors_list:
             self.logger.info("Page number out of range... Ignoring error")

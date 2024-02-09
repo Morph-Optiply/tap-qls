@@ -22,6 +22,7 @@ class QlsStream(RESTStream):
     v2 = False
     modified_greater_than = "filter[modified <]"
     modified_less_than = "filter[modified >]"
+    timeout = 3600
 
     def url_base(self) -> str:
         company_id = self.config["company_id"]

@@ -22,6 +22,8 @@ class QlsStream(RESTStream):
     v2 = False
     modified_greater_than = "filter[modified <]"
     modified_less_than = "filter[modified >]"
+    created_greater_than = "filter[created >]"
+    created_less_than = "filter[created <]"
     timeout = 3600
 
     def url_base(self) -> str:
@@ -99,15 +101,20 @@ class QlsStream(RESTStream):
         if next_page_token:
             params["page"] = next_page_token
         if self.replication_key:
-            start_date = self.get_starting_time(context)
+            start_date = self.get_starting_time(context) or datetime.datetime(2005, 1, 1) #fallback for date if not found in config or the state.
+            replication_minus = start_date - datetime.timedelta(days=180)
             start_date = start_date.strftime('%Y-%m-%dT%H:%M:%S.%f') if start_date else start_date
             params[self.modified_less_than] = start_date
-            if not self.today:
-                tz = datetime.timezone(datetime.timedelta(hours=2), "GMT+2")
-                today = datetime.datetime.now(tz)
-                today = today.strftime('%Y-%m-%dT%H:%M:%S.%f')
-                self.today = today
-                params[self.modified_greater_than] = self.today
+            
+            tz = datetime.timezone(datetime.timedelta(hours=2), "GMT+2")
+            today = datetime.datetime.now(tz)
+            today = today.strftime('%Y-%m-%dT%H:%M:%S.%f')
+            replication_minus = replication_minus.strftime('%Y-%m-%dT%H:%M:%S.%f')
+            self.today = today
+            params[self.modified_greater_than] = self.today
+            if self.name in ["orders"]:
+                params[self.created_greater_than] = replication_minus
+                params[self.created_less_than] = self.today
         self.logger.info(f"Stream {self.name} Endpoint {self.path} Params {params}")
         return params
 

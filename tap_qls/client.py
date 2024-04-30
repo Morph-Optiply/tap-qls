@@ -101,16 +101,22 @@ class QlsStream(RESTStream):
         if next_page_token:
             params["page"] = next_page_token
         if self.replication_key:
+            # get start date and rep minus
             start_date = self.get_starting_time(context) or datetime.datetime(2005, 1, 1) #fallback for date if not found in config or the state.
             replication_minus = start_date - datetime.timedelta(days=180)
+            # format start date and rep minus
             start_date = start_date.strftime('%Y-%m-%dT%H:%M:%S.%f') if start_date else start_date
-            params[self.modified_less_than] = start_date
-            
-            tz = datetime.timezone(datetime.timedelta(hours=2), "GMT+2")
-            today = datetime.datetime.now(tz)
-            today = today.strftime('%Y-%m-%dT%H:%M:%S.%f')
             replication_minus = replication_minus.strftime('%Y-%m-%dT%H:%M:%S.%f')
-            self.today = today
+
+            # store today in a variable so we always use the same value
+            if not self.today:
+                tz = datetime.timezone(datetime.timedelta(hours=2), "GMT+2")
+                today = datetime.datetime.now(tz)
+                today = today.strftime('%Y-%m-%dT%H:%M:%S.%f')
+                self.today = today
+            
+            # assign params
+            params[self.modified_less_than] = start_date
             params[self.modified_greater_than] = self.today
             if self.name in ["orders"]:
                 params[self.created_greater_than] = replication_minus

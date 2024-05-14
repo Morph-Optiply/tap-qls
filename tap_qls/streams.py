@@ -815,8 +815,10 @@ class BuyOrdersByIdV2Stream(QlsV2Stream):
 class ProductsStockStream(QlsStream):
     name = "products_stock"
     path = "/fulfillment/products/stock"
+    modified_less_than = "filter[greater_than_modified]"
+    modified_greater_than = "filter[less_than_modified]"
     primary_keys = ["ean"]
-    replication_key = None
+    replication_key = "modified"
     records_jsonpath = "$.data[*]"
     schema = th.PropertiesList(
         th.Property("id", th.StringType),

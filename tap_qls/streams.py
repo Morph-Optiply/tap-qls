@@ -615,6 +615,7 @@ class SupplierProductStream(QlsStream):
                     th.Property("id", th.IntegerType),
                     th.Property("fulfillment_product_id", th.StringType),
                     th.Property("supplier_id", th.StringType),
+                    th.Property("supplier_code", th.StringType),
                 )),
             )
         )),

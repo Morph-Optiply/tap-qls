@@ -115,9 +115,10 @@ class QlsStream(RESTStream):
                 today = today.strftime('%Y-%m-%dT%H:%M:%S.%f')
                 self.today = today
             
-            # assign params
-            params[self.modified_less_than] = start_date
-            params[self.modified_greater_than] = self.today
+            # don't include date filtering for full syncs as response is not consistent
+            if self.stream_state.get("replication_key_value"):
+                params[self.modified_less_than] = start_date
+                params[self.modified_greater_than] = self.today
             if self.name in ["orders"]:
                 params[self.created_greater_than] = replication_minus
                 params[self.created_less_than] = self.today

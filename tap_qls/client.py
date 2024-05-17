@@ -116,12 +116,18 @@ class QlsStream(RESTStream):
                 self.today = today
             
             # don't include date filtering for full syncs as response is not consistent
-            if self.stream_state.get("replication_key_value"):
+            if self.name in ["orders"]:
                 params[self.modified_less_than] = start_date
                 params[self.modified_greater_than] = self.today
-            if self.name in ["orders"]:
                 params[self.created_greater_than] = replication_minus
                 params[self.created_less_than] = self.today
+            else:
+                if self.stream_state.get("replication_key_value"):
+                    params[self.modified_less_than] = start_date
+                    params[self.modified_greater_than] = self.today
+                else:
+                    params["sort"] = "id"
+                    
         self.logger.info(f"Stream {self.name} Endpoint {self.path} Params {params}")
         return params
 

@@ -677,6 +677,7 @@ class SupplierProductStream(QlsStream):
             th.Property("stock", th.IntegerType),
             th.Property("sync_stock", th.BooleanType),
             ))),
+        th.Property("order_unit", th.IntegerType),
         th.Property("image_url_handheld", th.StringType),
         th.Property("barcodes_and_ean", th.ArrayType(th.StringType))
     ).to_dict()

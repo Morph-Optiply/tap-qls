@@ -78,9 +78,9 @@ class QlsStream(RESTStream):
         """Return a token for identifying next page or None if no more pages."""
         if response.status_code not in [404, 204]:
             res_json = response.json()
-            if len(res_json["pagination"]) == 0:
+            if len(res_json.get("pagination") or {}) == 0:
                 next_page_token = None
-            elif res_json["pagination"].get("nextPage"):
+            elif (res_json.get("pagination") or {}).get("nextPage"):
                next_page_token = int(res_json["pagination"]["page"]) + 1
             else:
                 next_page_token = None
@@ -173,7 +173,7 @@ class QlsV2Stream(QlsStream):
         if res_json.get("pagination") == []:
             return None
 
-        if not res_json["pagination"].get('nextPage', False):
+        if not (res_json.get("pagination") or {}).get('nextPage', False):
             return None
 
         if res_json.get("pagination"):

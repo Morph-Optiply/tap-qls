@@ -13,6 +13,9 @@ from singer_sdk.helpers.jsonpath import extract_jsonpath
 from singer_sdk.exceptions import FatalAPIError, RetriableAPIError
 import datetime
 
+import singer
+from singer import StateMessage
+
 SCHEMAS_DIR = Path(__file__).parent / Path("./schemas")
 
 
@@ -154,6 +157,17 @@ class QlsStream(RESTStream):
     def parse_response(self, response: requests.Response) -> Iterable[dict]:
         if response.status_code not in [404, 204]:
             yield from extract_jsonpath(self.records_jsonpath, input=response.json())
+    
+    def _write_state_message(self) -> None:
+        """Write out a STATE message with the latest state."""
+        tap_state = self.tap_state
+
+        if tap_state and tap_state.get("bookmarks"):
+            for stream_name in tap_state.get("bookmarks").keys():
+                if tap_state["bookmarks"][stream_name].get("partitions"):
+                    tap_state["bookmarks"][stream_name] = {"partitions": []}
+
+        singer.write_message(StateMessage(value=tap_state))
 
 
 class QlsV2Stream(QlsStream):

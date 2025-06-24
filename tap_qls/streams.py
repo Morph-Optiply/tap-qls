@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from typing import Any, Optional, Dict, cast
+import datetime
 
 import requests
 from singer_sdk import typing as th
@@ -813,6 +814,143 @@ class BuyOrdersByIdV2Stream(QlsV2Stream):
             ),
         ),
     ).to_dict()
+
+class SellOrdersV2Stream(QlsV2Stream):
+    name = "sell_orders_v2"
+    path = "/fulfillment-orders"
+    primary_keys = ["id"]
+    replication_key = "modified"
+    records_jsonpath = "$.data[*]"
+    schema = th.PropertiesList(
+        th.Property("id", th.StringType),
+        th.Property("customer_reference", th.StringType),
+        th.Property("amount_delivered", th.IntegerType),
+        th.Property("amount_reserved", th.IntegerType),
+        th.Property("amount_total", th.IntegerType),
+        th.Property("total_price", th.NumberType),
+        th.Property("status", th.StringType),
+        th.Property("created", th.DateTimeType),
+        th.Property("modified", th.DateTimeType),
+        th.Property("cancelled", th.DateTimeType),
+        th.Property("hold", th.BooleanType),
+        th.Property("processable", th.DateTimeType),
+        th.Property("latest_delivery", th.DateTimeType),
+        th.Property("shop_integration_id", th.StringType),
+        th.Property("shop_integration_reference", th.StringType),
+        th.Property("need_customs_information", th.BooleanType),
+        th.Property(
+            "receiver_contact",
+            th.ObjectType(
+                th.Property("name", th.StringType),
+                th.Property("companyname", th.StringType),
+                th.Property("street", th.StringType),
+                th.Property("housenumber", th.StringType),
+                th.Property("address2", th.StringType),
+                th.Property("postalcode", th.StringType),
+                th.Property("locality", th.StringType),
+                th.Property("country", th.StringType),
+                th.Property("phone", th.StringType),
+                th.Property("email", th.StringType),
+                th.Property("vat", th.StringType),
+                th.Property("eori", th.StringType),
+                th.Property("oss", th.StringType),
+                th.Property("type", th.StringType),
+            ),
+        ),
+        th.Property(
+            "delivery_options",
+            th.ObjectType(
+                th.Property(
+                    "data",
+                    th.ArrayType(
+                        th.ObjectType(
+                            th.Property("tag", th.StringType),
+                            th.Property("name", th.StringType),
+                        )
+                    ),
+                ),
+            ),
+        ),
+        th.Property(
+            "brand",
+            th.ObjectType(
+                th.Property("id", th.StringType),
+                th.Property("name", th.StringType),
+                th.Property("return_terms", th.StringType),
+                th.Property("return_within_days", th.IntegerType),
+            ),
+        ),
+        th.Property(
+            "fulfillment_order_products",
+            th.ObjectType(
+                th.Property(
+                    "data",
+                    th.ArrayType(
+                        th.ObjectType(
+                            th.Property("id", th.StringType),
+                            th.Property("order_id", th.StringType),
+                            th.Property("product_id", th.StringType),
+                            th.Property("name", th.StringType),
+                            th.Property("shop_integration_reference", th.StringType),
+                            th.Property("status", th.StringType),
+                            th.Property("amount_open", th.IntegerType),
+                            th.Property("amount_ordered", th.IntegerType),
+                            th.Property("amount_reserved", th.IntegerType),
+                            th.Property("amount_delivered", th.IntegerType),
+                            th.Property("amount_original", th.IntegerType),
+                            th.Property("country_code_of_origin", th.StringType),
+                            th.Property("hs_code", th.StringType),
+                            th.Property("price_per_unit", th.NumberType),
+                            th.Property("weight_per_unit", th.IntegerType),
+                            th.Property("company_id", th.StringType),
+                            th.Property("created", th.DateTimeType),
+                            th.Property("modified", th.DateTimeType),
+                            th.Property("currency", th.StringType),
+                        )
+                    ),
+                ),
+            ),
+        ),
+    ).to_dict()
+
+    def get_next_page_token(
+        self, response: requests.Response, previous_token: Optional[Any]
+    ) -> Optional[Any]:
+        """Return a token for identifying next page or None if no more pages."""
+        if response.status_code in [404, 204]:
+            return None
+
+        res_json = response.json()
+        pagination = res_json.get("pagination", {})
+        
+        # Check if there's a search_after value for next page
+        search_after = pagination.get("search_after", [])
+        if search_after and len(search_after) > 0:
+            return search_after[0]  # Return the search_after value
+        else:
+            return None
+
+    def get_url_params(
+        self, context: Optional[dict], next_page_token: Optional[Any]
+    ) -> Dict[str, Any]:
+        """Return a dictionary of values to be used in URL parameterization."""
+        params: dict = {}
+        
+        # Add search_after parameter for pagination
+        if next_page_token:
+            params["search_after[]"] = next_page_token
+            
+        # Add replication key filtering - only use filter[greater_than_modified]
+        if self.replication_key:
+            start_date = self.get_starting_time(context) or datetime.datetime(2005, 1, 1)
+            start_date = start_date.strftime('%Y-%m-%dT%H:%M:%S.%f') if start_date else start_date
+            
+            # This endpoint only supports filter[greater_than_modified]
+            params["filter[greater_than_modified]"] = start_date
+                    
+        self.logger.info(f"Stream {self.name} Endpoint {self.path} Params {params}")
+        return params
+
 
 class ProductsStockStream(QlsStream):
     name = "products_stock"

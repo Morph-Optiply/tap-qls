@@ -158,6 +158,16 @@ class QlsStream(RESTStream):
         if response.status_code not in [404, 204]:
             yield from extract_jsonpath(self.records_jsonpath, input=response.json())
     
+    def get_records(self, context: Optional[dict]) -> Iterable[Dict[str, Any]]:
+        """Get records with conditional sync logic."""
+        sync_supplier_products = self.config.get("sync_supplier_products", True)
+
+        if self.name == "supplier_products" and not sync_supplier_products:
+            pass
+        else:
+            for record in self.request_records(context):
+                yield record
+    
     def _write_state_message(self) -> None:
         """Write out a STATE message with the latest state."""
         tap_state = self.tap_state

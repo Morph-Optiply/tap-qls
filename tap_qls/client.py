@@ -208,9 +208,11 @@ class QlsV2Stream(QlsStream):
         return next_page_token
 
     def validate_response(self, response):
-        errors_list = ", ".join(response.json().get("errors"))
-        if response.status_code == 400 and "Page number " in errors_list:
-            self.logger.info("Page number out of range... Ignoring error")
-            return None
+        if response.status_code == 400:
+            errors = response.json().get("errors", [])
+            errors_list = ", ".join(errors) if isinstance(errors, list) else str(errors)
+            if "Page number " in errors_list:
+                self.logger.info("Page number out of range... Ignoring error")
+                return None
 
         return super().validate_response(response)

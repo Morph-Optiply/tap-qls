@@ -979,3 +979,73 @@ class ProductsStockStream(QlsStream):
         th.Property("amount_incoming", th.IntegerType),
         th.Property("amount_preorderable", th.IntegerType),
     ).to_dict()
+
+
+class ProductsV2Stream(QlsV2Stream):
+    name = "products_v2"
+    path = "/fulfillment-products"
+    primary_keys = ["id"]
+    replication_key = "modified"
+    records_jsonpath = "$.data[*]"
+    schema = th.PropertiesList(
+        th.Property("id", th.StringType),
+        th.Property("company_id", th.StringType),
+        th.Property("name", th.StringType),
+        th.Property("description", th.StringType),
+        th.Property("ean", th.StringType),
+        th.Property("sku", th.StringType),
+        th.Property("hs_code", th.StringType),
+        th.Property("amount_available", th.IntegerType),
+        th.Property("amount_reserved", th.IntegerType),
+        th.Property("amount_total", th.IntegerType),
+        th.Property("price_cost", th.NumberType),
+        th.Property("price_store", th.NumberType),
+        th.Property("order_unit", th.StringType),
+        th.Property("created", th.DateTimeType),
+        th.Property("modified", th.DateTimeType),
+        th.Property("image_url", th.StringType),
+        th.Property("barcodes", th.CustomType({"type": ["object", "string"]})),
+        th.Property("bundles", th.CustomType({"type": ["object", "string"]})),
+        th.Property("bundle_products", th.CustomType({"type": ["object", "string"]})),
+        th.Property("suppliers", th.CustomType({"type": ["object", "string"]})),
+        th.Property("master_cartons", th.CustomType({"type": ["object", "string"]})),
+        th.Property("product_values", th.CustomType({"type": ["object", "string"]})),
+    ).to_dict()
+
+    def get_next_page_token(
+        self, response: requests.Response, previous_token: Optional[Any]
+    ) -> Optional[Any]:
+        """Return a token for identifying next page or None if no more pages."""
+        if response.status_code in [404, 204]:
+            return None
+
+        res_json = response.json()
+        pagination = res_json.get("pagination", {})
+        
+        # Check if there's a search_after value for next page
+        search_after = pagination.get("search_after", [])
+        if search_after and len(search_after) > 0:
+            return search_after[0]  # Return the search_after value
+        else:
+            return None
+
+    def get_url_params(
+        self, context: Optional[dict], next_page_token: Optional[Any]
+    ) -> Dict[str, Any]:
+        """Return a dictionary of values to be used in URL parameterization."""
+        params: dict = {}
+        
+        # Add search_after parameter for pagination
+        if next_page_token:
+            params["search_after[]"] = next_page_token
+            
+        # Add replication key filtering - only use filter[greater_than_modified]
+        if self.replication_key:
+            start_date = self.get_starting_time(context) or datetime.datetime(2005, 1, 1)
+            start_date = start_date.strftime('%Y-%m-%d %H:%M:%S') if start_date else start_date
+            
+            # This endpoint only supports filter[greater_than_modified]
+            params["filter[greater_than_modified]"] = start_date
+                    
+        self.logger.info(f"Stream {self.name} Endpoint {self.path} Params {params}")
+        return params

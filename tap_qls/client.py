@@ -141,7 +141,9 @@ class QlsStream(RESTStream):
             self.logger.info(f"Invalid JSON response: {response.text}")
             self.logger.info(f"Failed on: {response.url}")
             self.logger.info(f"With params: {response.request.body}")
-            raise RetriableAPIError()
+            raise RetriableAPIError(
+                f"Non-JSON response (HTTP {response.status_code})", response
+            )
         if (
             response.status_code in self.extra_retry_statuses
             or 500 <= response.status_code < 600
